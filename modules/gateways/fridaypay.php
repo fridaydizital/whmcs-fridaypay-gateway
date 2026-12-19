@@ -5,7 +5,7 @@
  * Facilitates automatic bKash, Nagad, Rocket, and card payments
  * integrated with Friday Pay / Friday Dizital SMS & payment automation.
  *
- * @version 2.0.4
+ * @version 2.1.0
  * @developer Friday Dizital Team
  * @website   https://fridaydizital.com
  */

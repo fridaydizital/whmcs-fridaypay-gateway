@@ -1,0 +1,38 @@
+name: FridayPay WHMCS release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat modules/gateways/fridaypay/VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          python3 tests/test_updater.py
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import runpy
+          updater = runpy.run_path('tools/fridaypay-update.py')
+          with ZipFile('FridayPay-WHMCS.zip', 'w', ZIP_DEFLATED) as package:
+              for f in updater['FILES']:
+                  package.write(updater['PREFIX'] + f)
+              package.write('tools/fridaypay-update.py')
+          PY
+          unzip -t FridayPay-WHMCS.zip
+          digest=$(sha256sum FridayPay-WHMCS.zip | cut -d' ' -f1)
+          printf '{"version":"%s","sha256":"%s"}\n' "$version" "$digest" > update.json
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes FridayPay-WHMCS.zip update.json
