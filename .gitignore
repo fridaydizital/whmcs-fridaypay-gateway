@@ -1,0 +1,5 @@
+.env*
+*.zip
+configuration.php
+*.log
+__pycache__/
